@@ -718,7 +718,7 @@ local FightPage = Hub:Tab({ Title = "Fight", Icon = "crosshair", Locked = false 
 
 FightPage:Section({ Title = "TriggerBot" })
 FightPage:Toggle({
-    Title = "TriggerBot (ROBOT)",
+    Title = "TriggerBot (may work bad, but it seems legit af)",
     Default = false,
     Callback = function(v)
         S.TriggerOn = v

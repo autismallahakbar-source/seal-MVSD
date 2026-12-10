@@ -976,6 +976,35 @@ XPFarmToggle = FarmPage:Toggle({
     end,
 })
 
+RunServiceRef.Heartbeat:Connect(function()
+    if not _G.SealDevRunning then return end
+    if S.FarmMode ~= "Gems" then return end
+    local currentMatch = MyPlayer:GetAttribute("Match")
+    if currentMatch == nil or currentMatch == false then return end
+    if S.FarmLastMatch ~= currentMatch then
+        S.FarmLastMatch = currentMatch
+        S.FarmRoundStart = os.clock()
+        S.FarmLastShot = {}
+        S.FarmLastTeleport = 0
+    end
+    local myChar = MyPlayer.Character
+    if not myChar then return end
+    local gun = getEquippedGun()
+    if not gun then return end
+    local weaponCD = getWeaponCooldown(gun)
+    local now = os.clock()
+    for _, o in ipairs(S.EnemyList) do
+        if not isTeammate(o) then
+            local last = S.FarmLastShot[o.UserId]
+            if not last or (now - last >= weaponCD) then
+                if farmShootAt(o) then
+                    S.FarmLastShot[o.UserId] = now
+                end
+            end
+        end
+    end
+end)
+
 task.spawn(function()
     while _G.SealDevRunning do
         task.wait(0.1)
@@ -1001,17 +1030,19 @@ task.spawn(function()
                 if not getEquippedGun() then equipGun() end
                 local gun = getEquippedGun()
                 local weaponCD = gun and getWeaponCooldown(gun) or MIN_KILL_COOLDOWN
-                local startDelay = (S.FarmMode == "Gems") and 3 or 9
-                local repeatDelay = (S.FarmMode == "Gems") and 10 or 30
                 
-                if now - S.FarmRoundStart >= startDelay then
-                    for _, o in ipairs(S.EnemyList) do
-                        if not isTeammate(o) then
-                            local last = S.FarmLastShot[o.UserId]
-                            local baseCD = math.max(repeatDelay, weaponCD)
-                            if not last or (now - last >= baseCD) then
-                                if farmShootAt(o) then
-                                    S.FarmLastShot[o.UserId] = now
+                if S.FarmMode == "XP" then
+                    local startDelay = 9
+                    local repeatDelay = 30
+                    if now - S.FarmRoundStart >= startDelay then
+                        for _, o in ipairs(S.EnemyList) do
+                            if not isTeammate(o) then
+                                local last = S.FarmLastShot[o.UserId]
+                                local baseCD = math.max(repeatDelay, weaponCD)
+                                if not last or (now - last >= baseCD) then
+                                    if farmShootAt(o) then
+                                        S.FarmLastShot[o.UserId] = now
+                                    end
                                 end
                             end
                         end
@@ -1086,4 +1117,3 @@ pcall(function()
 end)
 
 finishLoading()
-print ("some things may work bad, im so sorry if smth wrong, if u found any bug dm me on discord @.sealer.")
